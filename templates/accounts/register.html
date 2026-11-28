@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Регистрация</h1>
+  <p>Укажите email. Пароль вы зададите после подтверждения адреса.</p>
+  {% include "accounts/form.html" with submit_label="Отправить письмо" %}
+  <a href="{% url 'accounts:login' %}">Войти</a>
+{% endblock %}

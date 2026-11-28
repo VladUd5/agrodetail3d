@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>АгроДеталь 3D</h1>
+  <p class="lead">Сервис для поиска и восстановления деталей сельхозтехники.</p>
+  <form method="get" action="{% url 'catalog:list' %}" class="catalog-form catalog-home-search">
+    <div>
+      <label for="home-q">Название или артикул</label>
+      <input id="home-q" name="q" type="search" maxlength="150">
+    </div>
+    <button type="submit" class="form-submit">Найти в каталоге</button>
+  </form>
+  <div class="catalog-actions">
+    <a href="{% url 'marketplace:seller-list' %}">Продавцы</a>
+    <a href="{% url 'marketplace:workshop-list' %}">Мастерские</a>
+  </div>
+{% endblock %}

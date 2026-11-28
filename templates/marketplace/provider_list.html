@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Профили исполнителя — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Профили исполнителя</h1>
+  {% if seller_organizations or workshop_organizations %}
+    <ul class="part-data">
+      {% for organization in seller_organizations %}
+        <li><a href="{% url 'marketplace:profile-edit' organization.pk 'seller' %}">{{ organization }} — продавец</a></li>
+      {% endfor %}
+      {% for organization in workshop_organizations %}
+        <li><a href="{% url 'marketplace:profile-edit' organization.pk 'workshop' %}">{{ organization }} — мастерская</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Нет организаций, в которых у вас есть роль продавца или мастерской.</p>
+  {% endif %}
+{% endblock %}

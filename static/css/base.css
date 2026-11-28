@@ -1,0 +1,281 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f6f7f1;
+  color: #1b2b24;
+  line-height: 1.6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.container {
+  width: min(calc(100% - 2rem), 68rem);
+  margin-inline: auto;
+}
+
+.site-header,
+.site-footer {
+  background: #173e32;
+  color: #f7fbf3;
+  padding-block: 1rem;
+}
+
+.brand {
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.header-content,
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.header-content {
+  justify-content: space-between;
+}
+
+.account-nav a,
+.nav-button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.nav-button {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.account-form {
+  max-width: 30rem;
+  margin-bottom: 1rem;
+}
+
+.account-form label {
+  display: block;
+  font-weight: 600;
+}
+
+.account-form input:not([type="hidden"]),
+.account-form select,
+.account-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid #65736d;
+  border-radius: 0.25rem;
+  font: inherit;
+}
+
+.account-form .helptext {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.account-form .errorlist {
+  color: #852323;
+}
+
+.form-submit {
+  margin-top: 1rem;
+  border: 0;
+  border-radius: 0.25rem;
+  padding: 0.65rem 1rem;
+  background: #173e32;
+  color: #f7fbf3;
+  font: inherit;
+  cursor: pointer;
+}
+
+main {
+  padding-block: clamp(3rem, 10vw, 8rem);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 7vw, 4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+p {
+  max-width: 55ch;
+  margin: 0 0 1rem;
+}
+
+.lead {
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+}
+
+a {
+  color: #245c46;
+}
+
+:focus-visible {
+  outline: 0.18rem solid currentColor;
+  outline-offset: 0.2rem;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 1rem;
+  padding: 0.5rem 1rem;
+  transform: translateY(-150%);
+  background: white;
+}
+
+.skip-link:focus {
+  transform: translateY(0.5rem);
+}
+
+.catalog-form {
+  display: grid;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalog-form label {
+  display: block;
+  font-weight: 600;
+}
+
+.catalog-form input,
+.catalog-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid #65736d;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.catalog-form .errorlist {
+  color: #852323;
+}
+
+.catalog-form .form-submit {
+  margin: 0;
+  justify-self: start;
+}
+
+.catalog-home-search {
+  grid-template-columns: minmax(0, 28rem) auto;
+  align-items: end;
+  justify-content: start;
+}
+
+.catalog-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  padding: 1rem;
+  border: 1px solid #bfcac4;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.catalog-filters > .errorlist,
+.catalog-filters > div:first-of-type,
+.catalog-filters > .catalog-actions {
+  grid-column: 1 / -1;
+}
+
+.catalog-filters > div,
+.catalog-home-search > div {
+  min-width: 0;
+}
+
+.catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.part-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 1rem 0 1.5rem;
+  list-style: none;
+}
+
+.part-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #bfcac4;
+  border-radius: 0.5rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.part-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.part-facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  max-width: 43rem;
+  overflow-wrap: anywhere;
+}
+
+.part-facts dt {
+  font-weight: 600;
+}
+
+.part-facts dd {
+  margin: 0;
+}
+
+.part-data {
+  max-width: 55ch;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-block;
+  border-radius: 0.25rem;
+  padding: 0.12rem 0.4rem;
+  background: #f1e9d1;
+  color: #513a0f;
+}
+
+.status-verified {
+  background: #dfefe5;
+  color: #15432f;
+}
+
+.status-incompatible {
+  background: #f5dfdf;
+  color: #752020;
+}
+
+@media (max-width: 520px) {
+  .catalog-home-search {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+}

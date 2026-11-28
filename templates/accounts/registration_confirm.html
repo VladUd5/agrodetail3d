@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение email — АгроДеталь 3D{% endblock %}
+{% block content %}
+  {% if form %}
+    <h1>Подтверждение email</h1>
+    <p>Задайте пароль, чтобы завершить регистрацию.</p>
+    {% include "accounts/form.html" with submit_label="Создать аккаунт" %}
+  {% else %}
+    <h1>Ссылка недействительна</h1>
+    <p>Срок действия ссылки истёк или она уже использована.</p>
+    <a href="{% url 'accounts:register' %}">Запросить письмо для регистрации</a>
+  {% endif %}
+{% endblock %}

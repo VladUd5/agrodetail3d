@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ profile }} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{{ back_url }}">К списку</a></p>
+  <h1>{{ profile }}</h1>
+  <dl class="part-facts">
+    <dt>Организация</dt><dd>{{ profile.organization }}</dd>
+    <dt>Местоположение</dt><dd>{{ profile.organization.region }} · {{ profile.location }}</dd>
+    <dt>Контакты</dt><dd>{{ profile.contacts }}</dd>
+  </dl>
+  {% if profile.description %}<p class="part-data">{{ profile.description }}</p>{% endif %}
+  {% if profile.kind == "workshop" %}
+    <h2>Оборудование</h2>
+    {% if equipment %}
+      <ul class="part-grid">
+        {% for entry in equipment %}
+          <li class="part-card">
+            <h3>{{ entry }}</h3>
+            <p>{{ entry.get_technology_display }} · {{ entry.material }}</p>
+            {% if entry.max_x_mm is not None %}<p>Рабочие размеры: {{ entry.max_x_mm }} × {{ entry.max_y_mm }} × {{ entry.max_z_mm }} мм.</p>{% endif %}
+            {% if entry.tolerance_mm is not None %}<p>Заявленный допуск: {{ entry.tolerance_mm }} мм.</p>{% endif %}
+            {% if entry.status == "verified" %}
+              <span class="status status-verified">Возможность подтверждена</span>
+            {% else %}
+              <span class="status">Заявлено, не подтверждено</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Нет сведений об оборудовании для публикации.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

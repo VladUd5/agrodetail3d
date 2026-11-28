@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Редактирование машины{% else %}Добавление машины{% endif %} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{% url 'accounts:dashboard' %}">К моему парку</a></p>
+  <h1>{% if editing %}Редактирование машины{% else %}Добавление машины{% endif %}</h1>
+  {% include "accounts/form.html" with submit_label="Сохранить" %}
+{% endblock %}

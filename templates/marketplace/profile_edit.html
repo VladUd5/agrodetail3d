@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ kind_label }} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{% url 'marketplace:dashboard' %}">К профилям исполнителя</a></p>
+  <h1>{{ kind_label }}</h1>
+  <p>{{ organization }}</p>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if profile %}
+    <p>Статус: <strong>{{ profile.get_status_display }}</strong>.</p>
+    {% if profile.review_note %}<p>{{ profile.review_note }}</p>{% endif %}
+  {% endif %}
+  {% if ready %}
+    <p>Профиль виден в публичном списке.</p>
+  {% elif organization.status != "verified" %}
+    <p>Для публикации нужна проверка организации и профиля.</p>
+  {% endif %}
+  {% if profile.status == "verified" %}
+    <p>Если изменить сведения, профиль снова станет черновиком.</p>
+  {% endif %}
+  {% include "accounts/form.html" with submit_label="Сохранить профиль" %}
+  {% if profile.status == "draft" or profile.status == "rejected" %}
+    <form method="post" action="{% url 'marketplace:profile-submit' organization.pk kind %}">
+      {% csrf_token %}
+      <button class="form-submit" type="submit">Отправить профиль на проверку</button>
+    </form>
+  {% endif %}
+  {% if profile and kind == "workshop" %}
+    <h2>Оборудование</h2>
+    <p><a href="{% url 'marketplace:equipment-add' organization.pk %}">Добавить оборудование</a></p>
+    <ul class="part-data">
+      {% for entry in equipment %}
+        <li><a href="{% url 'marketplace:equipment-edit' organization.pk entry.pk %}">{{ entry }}</a> — {{ entry.get_status_display }}</li>
+      {% empty %}
+        <li>Оборудование пока не добавлено.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Вход — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Вход</h1>
+  {% include "accounts/form.html" with submit_label="Войти" %}
+  <a href="{% url 'accounts:password-reset' %}">Забыли пароль?</a>
+{% endblock %}

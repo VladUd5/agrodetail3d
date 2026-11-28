@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Каталог деталей — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Каталог деталей</h1>
+  {% if fleet_machine %}
+    <p>Для машины из парка: <strong>{{ fleet_machine.machine_model }}</strong>. <a href="{% url 'accounts:dashboard' %}">Мой парк</a></p>
+    {% url 'accounts:fleet-catalog' fleet_machine.pk as list_url %}
+  {% else %}
+    {% url 'catalog:list' as list_url %}
+  {% endif %}
+  <form method="get" action="{{ list_url }}" class="catalog-form catalog-filters">
+    {% if form.errors %}<p class="errorlist" role="alert">Проверьте параметры поиска.</p>{% endif %}
+    {{ form.as_div }}
+    <div class="catalog-actions">
+      <button type="submit" class="form-submit">Найти детали</button>
+      {% if catalog_query %}<a href="{{ list_url }}">Сбросить фильтры</a>{% endif %}
+    </div>
+  </form>
+
+  {% if not form.errors %}
+    {% if fleet_machine %}
+      <p>Совместимость проверяется по данным машины из парка.</p>
+    {% elif machine %}
+      <p>Совместимость с {{ machine }} без учёта конкретного серийного номера.</p>
+    {% endif %}
+    {% if machine_type and not machine %}
+      <p>Показаны детали со связями с выбранным типом техники. Для проверки совместимости выберите модель.</p>
+    {% endif %}
+    {% if page_obj.paginator.count %}
+      <p>Найдено: {{ page_obj.paginator.count }}</p>
+      <ul class="part-grid">
+        {% for part in page_obj %}
+          <li class="part-card">
+            {% if fleet_machine %}
+              {% url 'accounts:fleet-part' fleet_machine.pk part.pk as part_url %}
+            {% else %}
+              {% url 'catalog:detail' part.pk as part_url %}
+            {% endif %}
+            <h2><a href="{{ part_url }}{% querystring catalog_query page=None %}">{{ part.name }}</a></h2>
+            <p>{{ part.manufacturer }} · {{ part.part_no }}</p>
+            {% if machine %}{% include "catalog/status.html" with status=part.compatibility_status only %}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if page_obj.has_other_pages %}
+        <nav class="catalog-actions" aria-label="Страницы каталога">
+          {% if page_obj.has_previous %}
+            <a href="{% querystring catalog_query page=page_obj.previous_page_number %}">Предыдущая</a>
+          {% endif %}
+          <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="{% querystring catalog_query page=page_obj.next_page_number %}">Следующая</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% elif filtered %}
+      <p>Ничего не найдено. Измените запрос или фильтры.</p>
+    {% else %}
+      <p>В каталоге пока нет опубликованных деталей.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

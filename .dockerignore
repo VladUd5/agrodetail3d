@@ -1,0 +1,11 @@
+*
+!pyproject.toml
+!uv.lock
+!manage.py
+!config/
+!apps/
+!templates/
+!static/
+!tests/
+**/__pycache__
+**/*.py[cod]

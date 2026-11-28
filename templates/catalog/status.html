@@ -1,0 +1,7 @@
+{% if status == "VERIFIED" %}
+  <span class="status status-verified">Совместимость подтверждена</span>
+{% elif status == "INCOMPATIBLE" %}
+  <span class="status status-incompatible">Несовместима</span>
+{% else %}
+  <span class="status">Совместимость не установлена</span>
+{% endif %}

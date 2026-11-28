@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+  {% if profiles %}
+    <ul class="part-grid">
+      {% for profile in profiles %}
+        <li class="part-card">
+          <h2><a href="{% url detail_route profile.pk %}">{{ profile }}</a></h2>
+          <p>{{ profile.organization.region }} · {{ profile.location }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Пока нет подтверждённых профилей.</p>
+  {% endif %}
+{% endblock %}

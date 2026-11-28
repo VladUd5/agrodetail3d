@@ -1,0 +1,173 @@
+from uuid import uuid4
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+
+from apps.accounts.models import Organization
+
+
+class ReviewStatus(models.TextChoices):
+    DRAFT = "draft", "Черновик"
+    PENDING = "pending", "На проверке"
+    VERIFIED = "verified", "Подтверждено"
+    REJECTED = "rejected", "Отклонено"
+
+
+class Reviewable(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    status = models.CharField(
+        "статус проверки", max_length=8, choices=ReviewStatus.choices, default=ReviewStatus.DRAFT
+    )
+    revision = models.PositiveIntegerField(default=0, editable=False)
+    review_note = models.TextField("комментарий модератора", max_length=2000, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        models.PROTECT,
+        verbose_name="проверил",
+        related_name="+",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    reviewed_at = models.DateTimeField("проверено", null=True, blank=True, editable=False)
+    created_at = models.DateTimeField("создано", auto_now_add=True)
+    updated_at = models.DateTimeField("изменено", auto_now=True)
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        status__in=[ReviewStatus.DRAFT, ReviewStatus.PENDING],
+                        reviewed_by__isnull=True,
+                        reviewed_at__isnull=True,
+                    )
+                    | Q(
+                        status__in=[ReviewStatus.VERIFIED, ReviewStatus.REJECTED],
+                        reviewed_by__isnull=False,
+                        reviewed_at__isnull=False,
+                    )
+                ),
+                name="market_%(class)s_review_metadata",
+            ),
+        ]
+
+    def revise(self, status: ReviewStatus) -> None:
+        self.status = status
+        self.review_note = ""
+        self.reviewed_at = None
+        self.reviewed_by_id = None
+        self.revision += 1
+
+
+class ProviderProfile(Reviewable):
+    class Kind(models.TextChoices):
+        SELLER = "seller", "Продавец"
+        WORKSHOP = "workshop", "Мастерская"
+
+    organization = models.ForeignKey(
+        Organization, models.PROTECT, verbose_name="организация", related_name="provider_profiles"
+    )
+    kind = models.CharField("вид профиля", max_length=8, choices=Kind.choices)
+    display_name = models.CharField("название для каталога", max_length=160)
+    location = models.CharField("населённый пункт", max_length=160)
+    contacts = models.CharField("контакты для публикации", max_length=255)
+    description = models.TextField("описание", max_length=2000, blank=True)
+
+    class Meta(Reviewable.Meta):
+        verbose_name = "профиль исполнителя"
+        verbose_name_plural = "профили исполнителей"
+        ordering = ("display_name", "pk")
+        permissions = [("moderate_providerprofile", "Может рассматривать профили исполнителей")]
+        constraints = [
+            *Reviewable.Meta.constraints,
+            models.UniqueConstraint(
+                fields=("organization", "kind"), name="market_profile_org_kind"
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=("seller", "workshop")), name="market_profile_kind"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.display_name
+
+
+class Equipment(Reviewable):
+    class Technology(models.TextChoices):
+        FDM = "fdm", "FDM"
+        SLS = "sls", "SLS"
+        MJF = "mjf", "MJF"
+        METAL_AM = "metal_am", "Аддитивное производство металлом"
+        TURNING = "turning", "Токарная обработка"
+        MILLING = "milling", "Фрезерование"
+        CASTING = "casting", "Литьё"
+        CUTTING = "cutting", "Резка"
+        WELDING = "welding", "Сварка"
+        HARDFACING = "hardfacing", "Наплавка"
+        REPAIR = "repair", "Ремонт"
+        SCANNING = "scanning", "Сканирование"
+        CAD = "cad", "Проектирование"
+
+    profile = models.ForeignKey(
+        ProviderProfile, models.CASCADE, verbose_name="профиль мастерской", related_name="equipment"
+    )
+    name = models.CharField("название оборудования", max_length=160)
+    technology = models.CharField("технология", max_length=12, choices=Technology.choices)
+    material = models.CharField("материал", max_length=120)
+    max_x_mm = models.DecimalField(
+        "рабочий размер X, мм", max_digits=12, decimal_places=3, null=True, blank=True
+    )
+    max_y_mm = models.DecimalField(
+        "рабочий размер Y, мм", max_digits=12, decimal_places=3, null=True, blank=True
+    )
+    max_z_mm = models.DecimalField(
+        "рабочий размер Z, мм", max_digits=12, decimal_places=3, null=True, blank=True
+    )
+    tolerance_mm = models.DecimalField(
+        "заявленный допуск, мм", max_digits=12, decimal_places=6, null=True, blank=True
+    )
+    proof_reference = models.CharField(
+        "реквизиты документа для модератора", max_length=500, blank=True
+    )
+
+    class Meta(Reviewable.Meta):
+        verbose_name = "единица оборудования"
+        verbose_name_plural = "оборудование"
+        ordering = ("name", "pk")
+        permissions = [("moderate_equipment", "Может рассматривать возможности оборудования")]
+        constraints = [
+            *Reviewable.Meta.constraints,
+            models.CheckConstraint(
+                condition=(
+                    Q(max_x_mm__isnull=True, max_y_mm__isnull=True, max_z_mm__isnull=True)
+                    | Q(max_x_mm__isnull=False, max_y_mm__isnull=False, max_z_mm__isnull=False)
+                ),
+                name="market_equipment_all_or_no_dimensions",
+            ),
+            models.CheckConstraint(
+                condition=Q(max_x_mm__gt=0, max_y_mm__gt=0, max_z_mm__gt=0, tolerance_mm__gt=0),
+                name="market_equipment_positive_measurements",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status=ReviewStatus.VERIFIED) | ~Q(proof_reference__regex=r"^\s*$"),
+                name="market_equipment_verified_has_proof",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def clean(self) -> None:
+        dimensions = (self.max_x_mm, self.max_y_mm, self.max_z_mm)
+        if any(value is None for value in dimensions) and any(
+            value is not None for value in dimensions
+        ):
+            raise ValidationError("Укажите все три рабочих размера или оставьте их неизвестными.")
+        if any(value is not None and value <= 0 for value in (*dimensions, self.tolerance_mm)):
+            raise ValidationError("Рабочие размеры и допуск должны быть больше нуля.")
+        if self.profile_id and self.profile.kind != ProviderProfile.Kind.WORKSHOP:
+            raise ValidationError("Оборудование можно привязать только к профилю мастерской.")

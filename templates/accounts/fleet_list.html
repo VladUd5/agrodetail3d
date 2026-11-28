@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Мой парк — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Мой парк</h1>
+  <p><a href="{% url 'marketplace:dashboard' %}">Профили исполнителя</a></p>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <p><a href="{% url 'accounts:fleet-add' %}">Добавить машину</a></p>
+  {% if machines %}
+    <ul class="part-grid">
+      {% for machine in machines %}
+        <li class="part-card">
+          <h2>{{ machine }}</h2>
+          {% if machine.name %}<p>{{ machine.machine_model }}</p>{% endif %}
+          {% if machine.serial %}<p>Серийный номер: {{ machine.serial }}</p>{% endif %}
+          <div class="catalog-actions">
+            <a href="{% url 'accounts:fleet-catalog' machine.pk %}">Подобрать детали</a>
+            <a href="{% url 'accounts:fleet-edit' machine.pk %}">Редактировать</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>В парке пока нет машин. Добавьте технику, чтобы подбирать детали для неё.</p>
+  {% endif %}
+{% endblock %}

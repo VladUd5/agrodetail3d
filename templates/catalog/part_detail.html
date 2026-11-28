@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ part.name }} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  {% if fleet_machine %}
+    {% url 'accounts:fleet-catalog' fleet_machine.pk as list_url %}
+  {% else %}
+    {% url 'catalog:list' as list_url %}
+  {% endif %}
+  <p><a href="{{ list_url }}{% querystring catalog_query page=None %}">К каталогу</a></p>
+  <h1>{{ part.name }}</h1>
+  <dl class="part-facts">
+    <dt>Артикул</dt><dd>{{ part.part_no }}</dd>
+    <dt>Производитель</dt><dd>{{ part.manufacturer }}</dd>
+    <dt>Категория</dt><dd>{{ part.category }}</dd>
+    <dt>Уровень риска</dt><dd>{{ part.get_risk_level_display }}</dd>
+  </dl>
+
+  {% if aliases %}
+    <h2>Другие обозначения</h2>
+    <ul class="part-data">
+      {% for alias in aliases %}
+        <li>{{ alias.value }} — {{ alias.get_kind_display|lower }}. Источник: {{ alias.source.title }}.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if attributes %}
+    <h2>Характеристики</h2>
+    <dl class="part-facts">
+      {% for attribute in attributes %}
+        <dt>{{ attribute.definition.name }}</dt>
+        <dd>
+          {% if attribute.numeric_value is not None %}
+            {{ attribute.numeric_value }}{% if attribute.definition.unit != "unitless" %} {{ attribute.definition.get_unit_display }}{% endif %}
+            {% if attribute.source_unit != attribute.definition.unit %}
+              (исходное значение: {{ attribute.source_numeric_value }} {{ attribute.get_source_unit_display }})
+            {% endif %}
+          {% else %}
+            {{ attribute.text_value }}
+          {% endif %}
+        </dd>
+      {% endfor %}
+    </dl>
+  {% endif %}
+
+  <h2>Совместимость с техникой</h2>
+  {% if not fleet_machine %}
+    <form method="get" class="catalog-form catalog-home-search">
+      {{ machine_form.as_div }}
+      <button type="submit" class="form-submit">Проверить модель</button>
+    </form>
+  {% endif %}
+  {% if machine %}
+    <p>{{ machine }}: {% include "catalog/status.html" with status=decision only %}</p>
+    {% if fleet_machine %}
+      <p>По данным машины из парка. <a href="{% url 'accounts:dashboard' %}">Мой парк</a></p>
+    {% else %}
+      <p>Без указания конкретного серийного номера.</p>
+    {% endif %}
+  {% endif %}
+  {% if not machine_form.errors %}
+    <ul class="part-data">
+      {% for rule in rules %}
+        <li>
+          <strong>{{ rule.machine_model }}</strong> — {{ rule.get_status_display|lower }}.
+          {% if rule.serial_from is not None or rule.serial_to is not None %}
+            Серийные номера
+            {% if rule.serial_from is not None %}с {{ rule.serial_from }}{% endif %}
+            {% if rule.serial_to is not None %}по {{ rule.serial_to }}{% endif %}.
+          {% endif %}
+          {% if rule.source %}Источник: {{ rule.source.title }} — {{ rule.source.reference }}.{% endif %}
+        </li>
+      {% empty %}
+        <li>Нет записей о совместимости.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if relations %}
+    <h2>Связанные детали</h2>
+    <p>Связь в каталоге не подтверждает совместимость с техникой.</p>
+    <ul class="part-data">
+      {% for relation in relations %}
+        <li>
+          {% if fleet_machine %}
+            {% url 'accounts:fleet-part' fleet_machine.pk relation.target_part_id as related_url %}
+          {% else %}
+            {% url 'catalog:detail' relation.target_part_id as related_url %}
+          {% endif %}
+          {{ relation.get_kind_display }}:
+          <a href="{{ related_url }}{% querystring catalog_query page=None %}">{{ relation.target_part.name }}</a>.
+          Источник: {{ relation.source.title }}.
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

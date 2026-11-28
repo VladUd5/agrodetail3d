@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Оборудование — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{% url 'marketplace:profile-edit' profile.organization_id profile.kind %}">К профилю мастерской</a></p>
+  <h1>{% if entry %}Редактирование оборудования{% else %}Добавление оборудования{% endif %}</h1>
+  {% if entry %}
+    <p>Статус: <strong>{{ entry.get_status_display }}</strong>.</p>
+    {% if entry.review_note %}<p>{{ entry.review_note }}</p>{% endif %}
+    {% if entry.status == "verified" %}<p>После изменения сведений нужна повторная проверка.</p>{% endif %}
+  {% endif %}
+  {% include "accounts/form.html" with submit_label="Сохранить оборудование" %}
+  {% if entry.status == "draft" or entry.status == "rejected" %}
+    <p>В подтверждённом профиле заявленные сведения будут видны с отметкой «не подтверждено». Реквизиты документа не публикуются.</p>
+    <form method="post" action="{% url 'marketplace:equipment-submit' profile.organization_id entry.pk %}">
+      {% csrf_token %}
+      <button class="form-submit" type="submit">Отправить оборудование на проверку</button>
+    </form>
+  {% endif %}
+{% endblock %}

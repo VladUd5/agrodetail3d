@@ -1,0 +1,26 @@
+name: E0 checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_ENV_FILES: .env.example
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 120
+      - run: docker compose exec -T app python manage.py check
+      - run: docker compose exec -T app python manage.py makemigrations --check --dry-run
+      - run: docker compose exec -T app pytest -q
+      - run: docker compose exec -T app ruff check .
+      - run: docker compose exec -T app ruff format --check .
+      - run: docker compose exec -T app mypy
+      - if: always()
+        run: docker compose down -v

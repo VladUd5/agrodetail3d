@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Мои организации — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <h1>Мои организации</h1>
+  <ul>
+    {% for organization in organizations %}
+      <li><a href="{% url 'accounts:organization-detail' organization.pk %}">{{ organization.legal_name }}</a></li>
+    {% empty %}
+      <li>Нет организаций с активным доступом.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
