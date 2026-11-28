@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}{{ form.media }}{% endblock %}
+{% block extrastyle %}{{ block.super }}{% load static %}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block content %}
+  <p><a href="{{ original_url }}">К исходным данным кандидата</a></p>
+  <p><strong>{{ candidate }}</strong> · {{ candidate.manufacturer_text }}</p>
+  {% if revision_warning %}<p>{{ revision_warning }}</p>{% endif %}
+  <p>Материалы источника не подтверждают совместимость, размеры или инженерную пригодность.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="submit-row"><input type="submit" value="Сохранить решение" class="default"></div>
+  </form>
+{% endblock %}

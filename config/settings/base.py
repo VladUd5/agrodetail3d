@@ -85,6 +85,9 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+CATALOG_INGESTION_PRIVATE_ROOT = Path(
+    environ.get("CATALOG_INGESTION_PRIVATE_ROOT", BASE_DIR / "private" / "catalog-ingestion")
+)
 
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "strict-origin"

@@ -25,6 +25,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
       POSTGRES_HOST: db
+    volumes:
+      - catalog_ingestion_private:/app/private/catalog-ingestion
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     command:
@@ -40,3 +42,4 @@ services:
       retries: 12
 volumes:
   pgdata:
+  catalog_ingestion_private:
