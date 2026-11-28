@@ -1,0 +1,9 @@
+<p>{{ offer.price_rubles|floatformat:"2" }} ₽ / шт.</p>
+{% if offer.stock %}
+  <p>В наличии: {{ offer.stock }} шт.</p>
+{% else %}
+  <p>Нет в наличии.</p>
+{% endif %}
+<p>Готовность к отправке: {{ offer.lead_time_days }} дн.</p>
+<p>Обновлено: <time datetime="{{ offer.updated_at|date:'c' }}">{{ offer.updated_at|date:"d.m.Y H:i" }}</time></p>
+{% if offer.description %}<p>{{ offer.description }}</p>{% endif %}

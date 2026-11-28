@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Редактирование{% else %}Новое предложение{% endif %} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p>
+    {% if product %}
+      <a href="{% url 'marketplace:product-list' %}">К товарным предложениям</a>
+    {% else %}
+      <a href="{% url 'marketplace:service-list' %}">К предложениям услуг</a>
+    {% endif %}
+  </p>
+  <h1>{% if editing %}Редактирование предложения{% elif product %}Новое товарное предложение{% else %}Новое предложение услуги{% endif %}</h1>
+  {% include "accounts/form.html" with submit_label="Сохранить предложение" %}
+{% endblock %}

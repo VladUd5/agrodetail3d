@@ -7,10 +7,12 @@ from apps.accounts.permissions import organizations_for
 from .models import ProviderProfile, ReviewStatus
 
 
-def provider_organizations_for(user: User | AnonymousUser, kind: str) -> QuerySet[Organization]:
+def provider_organizations_for(
+    user: User | AnonymousUser, kind: str, *, include_suspended: bool = False
+) -> QuerySet[Organization]:
     if kind not in ProviderProfile.Kind.values:
         return Organization.objects.none()
-    return organizations_for(user, role=Membership.Role(kind))
+    return organizations_for(user, role=Membership.Role(kind), include_suspended=include_suspended)
 
 
 def approved_profiles() -> QuerySet[ProviderProfile]:

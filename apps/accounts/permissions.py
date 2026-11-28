@@ -14,7 +14,10 @@ def fleet_machines_for(user: User | AnonymousUser) -> QuerySet[MachineInstance]:
 
 
 def organizations_for(
-    user: User | AnonymousUser, *, role: Membership.Role | None = None
+    user: User | AnonymousUser,
+    *,
+    role: Membership.Role | None = None,
+    include_suspended: bool = False,
 ) -> QuerySet[Organization]:
     """Scope organization reads to live membership; pass a role for role-specific access."""
     if not user.is_authenticated or user.pk is None:
@@ -30,7 +33,9 @@ def organizations_for(
     if role is not None:
         memberships = memberships.filter(role=role)
 
-    return Organization.objects.filter(
-        Exists(memberships),
-        status__in=(Organization.Status.PENDING, Organization.Status.VERIFIED),
+    organizations = Organization.objects.filter(Exists(memberships))
+    if include_suspended:
+        return organizations.filter(status__in=Organization.Status.values)
+    return organizations.filter(
+        status__in=(Organization.Status.PENDING, Organization.Status.VERIFIED)
     )

@@ -2,8 +2,10 @@ from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
@@ -11,8 +13,10 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from apps.accounts.models import Organization
 
-from .forms import EquipmentForm, ProfileForm
-from .models import Equipment, ProviderProfile, Reviewable, ReviewStatus
+from .forms import EquipmentForm, ProductOfferForm, ProfileForm, ServiceOfferForm
+from .models import Equipment, ProductOffer, ProviderProfile, Reviewable, ReviewStatus, ServiceOffer
+from .offer_selectors import manageable_profiles, private_offers, public_products, public_services
+from .offer_services import save_offer, set_offer_active
 from .permissions import approved_profiles, provider_organizations_for, publishable_profiles_for
 
 private_response = cache_control(private=True, no_store=True)
@@ -47,6 +51,12 @@ def provider_list(request: HttpRequest) -> HttpResponse:
         request,
         "marketplace/provider_list.html",
         {
+            "can_manage_products": manageable_profiles(
+                request.user, ProductOffer.provider_kind
+            ).exists(),
+            "can_manage_services": manageable_profiles(
+                request.user, ServiceOffer.provider_kind
+            ).exists(),
             "seller_organizations": provider_organizations_for(
                 request.user, ProviderProfile.Kind.SELLER
             ),
@@ -205,5 +215,81 @@ def public_detail(request: HttpRequest, kind: str, pk: UUID) -> HttpResponse:
             "profile": profile,
             "back_url": reverse(f"marketplace:{kind}-list"),
             "equipment": equipment,
+            "products": public_products().filter(profile=profile) if kind == "seller" else None,
+            "services": public_services().filter(profile=profile) if kind == "workshop" else None,
         },
     )
+
+
+@require_safe
+@private_response
+@login_required
+def offer_list(request: HttpRequest, *, product: bool) -> HttpResponse:
+    model = ProductOffer if product else ServiceOffer
+    if not provider_organizations_for(
+        request.user, model.provider_kind, include_suspended=True
+    ).exists():
+        raise Http404
+    offers = private_offers(request.user, model)
+    return render(
+        request,
+        "marketplace/offer_list.html",
+        {
+            "page_obj": Paginator(offers, 20).get_page(request.GET.get("page")),
+            "product": product,
+            "can_create": manageable_profiles(request.user, model.provider_kind).exists(),
+        },
+    )
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+@private_response
+@login_required
+@transaction.atomic
+def offer_edit(request: HttpRequest, *, product: bool, pk: UUID | None = None) -> HttpResponse:
+    model = ProductOffer if product else ServiceOffer
+    is_post = request.method == "POST"
+    offer = None
+    if pk is not None:
+        offers = private_offers(request.user, model)
+        if is_post:
+            offers = offers.select_for_update(no_key=True, of=("self",))
+        offer = get_object_or_404(offers, pk=pk)
+    elif not manageable_profiles(request.user, model.provider_kind).exists():
+        raise Http404
+
+    previous_part_id = offer.part_id if isinstance(offer, ProductOffer) else None
+    form_class = ProductOfferForm if product else ServiceOfferForm
+    form = form_class(request.POST if is_post else None, instance=offer, user=request.user)
+    if is_post and form.is_valid():
+        try:
+            save_offer(request.user, form.save(commit=False), previous_part_id=previous_part_id)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, "Предложение сохранено.")
+            return redirect("marketplace:product-list" if product else "marketplace:service-list")
+    return render(
+        request,
+        "marketplace/offer_form.html",
+        {"form": form, "product": product, "editing": pk is not None},
+    )
+
+
+@require_POST
+@private_response
+@login_required
+@transaction.atomic
+def offer_publication(
+    request: HttpRequest, pk: UUID, *, product: bool, active: bool
+) -> HttpResponse:
+    model = ProductOffer if product else ServiceOffer
+    offers = private_offers(request.user, model).select_for_update(no_key=True, of=("self",))
+    offer = get_object_or_404(offers, pk=pk)
+    try:
+        set_offer_active(request.user, offer, active=active)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        messages.success(request, "Предложение опубликовано." if active else "Публикация снята.")
+    return redirect("marketplace:product-list" if product else "marketplace:service-list")

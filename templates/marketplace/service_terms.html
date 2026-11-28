@@ -1,0 +1,13 @@
+<p>{{ offer.get_technology_display }} · {{ offer.material|default:"Материал не указан" }}</p>
+<p>
+  {% if offer.pricing_type == "ON_REQUEST" %}
+    Цена по запросу
+  {% elif offer.pricing_type == "HOURLY" %}
+    {{ offer.price_rubles|floatformat:"2" }} ₽ / час
+  {% else %}
+    {% if offer.pricing_type == "FROM" %}От {% endif %}{{ offer.price_rubles|floatformat:"2" }} ₽ / услуга
+  {% endif %}
+</p>
+<p>Срок исполнения: {% if offer.lead_time_days is None %}не указан{% else %}{{ offer.lead_time_days }} дн.{% endif %}</p>
+{% if offer.limitations %}<p>Ограничения: {{ offer.limitations }}</p>{% endif %}
+{% if offer.description %}<p>{{ offer.description }}</p>{% endif %}

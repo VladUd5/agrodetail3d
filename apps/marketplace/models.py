@@ -1,3 +1,5 @@
+from decimal import Decimal
+from typing import ClassVar
 from uuid import uuid4
 
 from django.conf import settings
@@ -6,6 +8,7 @@ from django.db import models
 from django.db.models import Q
 
 from apps.accounts.models import Organization
+from apps.catalog.models import Part
 
 
 class ReviewStatus(models.TextChoices):
@@ -171,3 +174,152 @@ class Equipment(Reviewable):
             raise ValidationError("Рабочие размеры и допуск должны быть больше нуля.")
         if self.profile_id and self.profile.kind != ProviderProfile.Kind.WORKSHOP:
             raise ValidationError("Оборудование можно привязать только к профилю мастерской.")
+
+
+class Offer(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    profile = models.ForeignKey(ProviderProfile, models.PROTECT, verbose_name="профиль")
+    currency = models.CharField("валюта", max_length=3, default="RUB", editable=False)
+    description = models.TextField("описание", max_length=2000, blank=True)
+    active = models.BooleanField("опубликовано", default=False)
+    blocked = models.BooleanField("заблокировано", default=False)
+    block_reason = models.TextField("причина блокировки", max_length=2000, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, related_name="+", null=True, editable=False
+    )
+    reviewed_at = models.DateTimeField("решение модератора", null=True, editable=False)
+    created_at = models.DateTimeField("создано", auto_now_add=True)
+    updated_at = models.DateTimeField("изменено", auto_now=True)
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.CheckConstraint(condition=Q(currency="RUB"), name="market_%(class)s_rub"),
+            models.CheckConstraint(
+                condition=Q(price_minor__gte=0, lead_time_days__gte=0),
+                name="market_%(class)s_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=~Q(blocked=True) | ~Q(block_reason__regex=r"^\s*$"),
+                name="market_%(class)s_block_reason",
+            ),
+        ]
+
+    def clean(self) -> None:
+        if self.profile_id and self.profile.kind != self.provider_kind:
+            raise ValidationError("Тип профиля не соответствует виду предложения.")
+        if self.blocked and not self.block_reason.strip():
+            raise ValidationError({"block_reason": "Укажите причину блокировки."})
+
+    provider_kind: ClassVar[ProviderProfile.Kind]
+
+
+class ProductOffer(Offer):
+    provider_kind = ProviderProfile.Kind.SELLER
+
+    part = models.ForeignKey(Part, models.PROTECT, verbose_name="деталь")
+    seller_sku = models.CharField("артикул продавца", max_length=100, db_collation="C")
+    price_minor = models.PositiveIntegerField("цена в копейках")
+    stock = models.PositiveIntegerField("остаток, шт.")
+    lead_time_days = models.PositiveIntegerField("готовность к отправке, дней")
+
+    class Meta(Offer.Meta):
+        verbose_name = "товарное предложение"
+        verbose_name_plural = "товарные предложения"
+        permissions = [("moderate_productoffer", "Может модерировать товарные предложения")]
+        constraints = [
+            *Offer.Meta.constraints,
+            models.UniqueConstraint(
+                fields=("profile", "seller_sku"), name="market_product_profile_sku"
+            ),
+            models.CheckConstraint(
+                condition=Q(seller_sku__regex=r"^\S(?:.*\S)?$"), name="market_product_trimmed_sku"
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("part", "price_minor", "id"),
+                condition=Q(active=True, blocked=False),
+                name="market_product_part_public",
+            ),
+            models.Index(
+                fields=("profile", "price_minor", "id"),
+                condition=Q(active=True, blocked=False),
+                name="market_product_profile_public",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        self.seller_sku = self.seller_sku.strip()
+        if (
+            self._state.adding
+            and self.part_id
+            and (self.part.publication_state != Part.PublicationState.PUBLISHED)
+        ):
+            raise ValidationError({"part": "Выберите опубликованную деталь."})
+
+    @property
+    def price_rubles(self) -> Decimal | None:
+        return Decimal(self.price_minor).scaleb(-2) if self.price_minor is not None else None
+
+    def __str__(self) -> str:
+        return self.seller_sku
+
+
+class ServiceOffer(Offer):
+    class PricingType(models.TextChoices):
+        FIXED = "FIXED", "Фиксированная цена за услугу"
+        FROM = "FROM", "От указанной суммы за услугу"
+        HOURLY = "HOURLY", "Почасовая оплата"
+        ON_REQUEST = "ON_REQUEST", "Цена по запросу"
+
+    provider_kind = ProviderProfile.Kind.WORKSHOP
+
+    title = models.CharField("название", max_length=160)
+    technology = models.CharField("технология", max_length=12, choices=Equipment.Technology.choices)
+    material = models.CharField("материал", max_length=120, blank=True)
+    pricing_type = models.CharField("тариф", max_length=10, choices=PricingType.choices)
+    price_minor = models.PositiveIntegerField("цена в копейках", null=True, blank=True)
+    lead_time_days = models.PositiveIntegerField("срок исполнения, дней", null=True, blank=True)
+    limitations = models.TextField("ограничения", max_length=2000, blank=True)
+
+    class Meta(Offer.Meta):
+        verbose_name = "предложение услуги"
+        verbose_name_plural = "предложения услуг"
+        permissions = [("moderate_serviceoffer", "Может модерировать предложения услуг")]
+        constraints = [
+            *Offer.Meta.constraints,
+            models.CheckConstraint(
+                condition=(
+                    Q(pricing_type="ON_REQUEST", price_minor__isnull=True)
+                    | Q(pricing_type__in=("FIXED", "FROM", "HOURLY"), price_minor__isnull=False)
+                ),
+                name="market_service_tariff_price",
+            ),
+            models.CheckConstraint(
+                condition=Q(technology__in=Equipment.Technology.values),
+                name="market_service_technology",
+            ),
+            models.CheckConstraint(
+                condition=Q(title__regex=r"^\S(?:.*\S)?$"), name="market_service_trimmed_title"
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("profile", "title", "id"),
+                condition=Q(active=True, blocked=False),
+                name="market_service_profile_public",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        self.title = self.title.strip()
+
+    @property
+    def price_rubles(self) -> Decimal | None:
+        return Decimal(self.price_minor).scaleb(-2) if self.price_minor is not None else None
+
+    def __str__(self) -> str:
+        return self.title

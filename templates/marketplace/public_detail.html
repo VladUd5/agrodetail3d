@@ -31,4 +31,33 @@
       <p>Нет сведений об оборудовании для публикации.</p>
     {% endif %}
   {% endif %}
+  {% if profile.kind == "seller" %}
+    <h2>Товарные предложения</h2>
+    {% if products %}
+      <ul class="part-grid">
+        {% for offer in products %}
+          <li class="part-card">
+            <h3><a href="{% url 'catalog:detail' offer.part_id %}">{{ offer.part.name }}</a></h3>
+            {% include "marketplace/product_terms.html" with offer=offer only %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Нет опубликованных товарных предложений.</p>
+    {% endif %}
+  {% else %}
+    <h2>Услуги</h2>
+    {% if services %}
+      <ul class="part-grid">
+        {% for offer in services %}
+          <li class="part-card">
+            <h3>{{ offer.title }}</h3>
+            {% include "marketplace/service_terms.html" with offer=offer only %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Нет опубликованных услуг.</p>
+    {% endif %}
+  {% endif %}
 {% endblock %}

@@ -8,6 +8,8 @@ from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
+from apps.marketplace.offer_selectors import public_products
+
 from .compatibility import compatibility_for
 from .forms import CatalogFilterForm, MachineFilterForm
 from .selectors import for_machine, published_parts, select_catalog
@@ -113,5 +115,6 @@ def part_detail(
             "aliases": part.aliases.select_related("source").order_by("kind", "value"),
             "attributes": part.attributes.select_related("definition").order_by("definition__name"),
             "relations": relations,
+            "products": public_products().filter(part=part),
         },
     )

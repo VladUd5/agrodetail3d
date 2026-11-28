@@ -76,6 +76,22 @@
     </ul>
   {% endif %}
 
+  {% if not machine_form.errors %}
+    <h2>Предложения продавцов</h2>
+    {% if products %}
+      <ul class="part-grid">
+        {% for offer in products %}
+          <li class="part-card">
+            <h3><a href="{% url 'marketplace:seller-detail' offer.profile_id %}">{{ offer.profile }}</a></h3>
+            {% include "marketplace/product_terms.html" with offer=offer only %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Для этой детали пока нет опубликованных предложений.</p>
+    {% endif %}
+  {% endif %}
+
   {% if relations %}
     <h2>Связанные детали</h2>
     <p>Связь в каталоге не подтверждает совместимость с техникой.</p>

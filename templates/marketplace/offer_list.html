@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if product %}Товарные предложения{% else %}Предложения услуг{% endif %} — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{% url 'marketplace:dashboard' %}">Профили исполнителя</a></p>
+  <h1>{% if product %}Товарные предложения{% else %}Предложения услуг{% endif %}</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if can_create %}
+    {% if product %}
+      <p><a href="{% url 'marketplace:product-create' %}">Добавить товарное предложение</a></p>
+    {% else %}
+      <p><a href="{% url 'marketplace:service-create' %}">Добавить предложение услуги</a></p>
+    {% endif %}
+  {% else %}
+    <p>Для добавления предложения нужен профиль соответствующего типа и активное членство.</p>
+  {% endif %}
+  {% if page_obj.object_list %}
+    <ul class="part-grid">
+      {% for offer in page_obj %}
+        <li class="part-card">
+          {% if product %}
+            <h2>{{ offer.part.name }}</h2>
+            <p>Артикул продавца: {{ offer.seller_sku }}</p>
+            {% include "marketplace/product_terms.html" with offer=offer only %}
+            {% url 'marketplace:product-edit' offer.pk as edit_url %}
+            {% url 'marketplace:product-publish' offer.pk as publish_url %}
+            {% url 'marketplace:product-unpublish' offer.pk as unpublish_url %}
+          {% else %}
+            <h2>{{ offer.title }}</h2>
+            {% include "marketplace/service_terms.html" with offer=offer only %}
+            {% url 'marketplace:service-edit' offer.pk as edit_url %}
+            {% url 'marketplace:service-publish' offer.pk as publish_url %}
+            {% url 'marketplace:service-unpublish' offer.pk as unpublish_url %}
+          {% endif %}
+          <p>{{ offer.profile }} · {{ offer.profile.organization }}</p>
+          {% if offer.blocked %}
+            <p><strong>Заблокировано.</strong> {{ offer.block_reason }}</p>
+          {% elif offer.active %}
+            {% if offer.profile.status != "verified" or offer.profile.organization.status != "verified" or product and offer.part.publication_state != "PUBLISHED" %}
+              <p><strong>Публикация скрыта:</strong> профиль, организация или деталь сейчас недоступны для публикации.</p>
+            {% else %}
+              <p><strong>Опубликовано</strong></p>
+            {% endif %}
+          {% else %}
+            <p><strong>Черновик</strong></p>
+          {% endif %}
+          <p><a href="{{ edit_url }}">Редактировать</a></p>
+          {% if offer.active %}
+            <form method="post" action="{{ unpublish_url }}">
+              {% csrf_token %}
+              <button class="form-submit" type="submit">Снять с публикации</button>
+            </form>
+          {% elif not offer.blocked and offer.profile.status == "verified" and offer.profile.organization.status == "verified" %}
+            {% if not product or offer.part.publication_state == "PUBLISHED" %}
+              <form method="post" action="{{ publish_url }}">
+                {% csrf_token %}
+                <button class="form-submit" type="submit">Опубликовать</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Предложений пока нет.</p>
+  {% endif %}
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav aria-label="Страницы предложений">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Назад</a>{% endif %}
+      <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Далее</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

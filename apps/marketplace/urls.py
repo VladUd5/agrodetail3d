@@ -36,3 +36,23 @@ urlpatterns = [
     path("workshops/", views.public_list, {"kind": "workshop"}, name="workshop-list"),
     path("workshops/<uuid:pk>/", views.public_detail, {"kind": "workshop"}, name="workshop-detail"),
 ]
+
+for kind, prefix in (("product", "products"), ("service", "services")):
+    options = {"product": kind == "product"}
+    urlpatterns += [
+        path(f"account/{prefix}/", views.offer_list, options, name=f"{kind}-list"),
+        path(f"account/{prefix}/new/", views.offer_edit, options, name=f"{kind}-create"),
+        path(f"account/{prefix}/<uuid:pk>/edit/", views.offer_edit, options, name=f"{kind}-edit"),
+        path(
+            f"account/{prefix}/<uuid:pk>/publish/",
+            views.offer_publication,
+            {**options, "active": True},
+            name=f"{kind}-publish",
+        ),
+        path(
+            f"account/{prefix}/<uuid:pk>/unpublish/",
+            views.offer_publication,
+            {**options, "active": False},
+            name=f"{kind}-unpublish",
+        ),
+    ]
