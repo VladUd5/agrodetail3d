@@ -6,9 +6,10 @@ from django.core.exceptions import ValidationError
 from apps.catalog.models import Part
 from apps.catalog.selectors import published_parts
 
+from .import_parsers import MAX_UPLOAD_BYTES
 from .models import Equipment, ProductOffer, ProviderProfile, ServiceOffer
 from .offer_selectors import manageable_profiles
-from .offer_services import DUPLICATE_SKU, rubles_to_minor
+from .offer_services import DUPLICATE_SERVICE_CODE, DUPLICATE_SKU, rubles_to_minor
 
 
 class ProfileForm(forms.ModelForm):
@@ -118,6 +119,7 @@ class ServiceOfferForm(OfferForm):
         field_classes = {"profile": ProfileChoiceField}
         fields = (
             "profile",
+            "service_code",
             "title",
             "technology",
             "material",
@@ -127,3 +129,47 @@ class ServiceOfferForm(OfferForm):
             "description",
             "limitations",
         )
+        help_texts = {
+            "service_code": "Необязательный код для импорта. После сохранения его нельзя изменить."
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.service_code:
+            self.fields["service_code"].disabled = True
+
+    def clean(self):
+        data = super().clean()
+        code = data.get("service_code")
+        profile_id = self.instance.profile_id
+        if self.instance._state.adding and data.get("profile"):
+            profile_id = data["profile"].pk
+        if (
+            profile_id
+            and code
+            and ServiceOffer.objects.filter(profile_id=profile_id, service_code=code)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            self.add_error("service_code", DUPLICATE_SERVICE_CODE)
+        return data
+
+
+class ImportUploadForm(forms.Form):
+    profile = ProfileChoiceField(queryset=ProviderProfile.objects.none(), label="Профиль")
+    file = forms.FileField(
+        label="Файл прайса",
+        widget=forms.ClearableFileInput(attrs={"accept": ".csv,.xlsx"}),
+    )
+
+    def __init__(self, *args, profiles, **kwargs):
+        super().__init__(*args, **kwargs)
+        cast(forms.ModelChoiceField, self.fields["profile"]).queryset = profiles
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if not upload.name.lower().endswith((".csv", ".xlsx")):
+            raise ValidationError("Выберите файл CSV или XLSX.", code="unsupported_format")
+        if upload.size > MAX_UPLOAD_BYTES:
+            raise ValidationError("Размер файла не должен превышать 2 МиБ.", code="file_size")
+        return upload

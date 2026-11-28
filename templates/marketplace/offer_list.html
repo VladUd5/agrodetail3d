@@ -6,9 +6,9 @@
   {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
   {% if can_create %}
     {% if product %}
-      <p><a href="{% url 'marketplace:product-create' %}">Добавить товарное предложение</a></p>
+      <p><a href="{% url 'marketplace:product-create' %}">Добавить товарное предложение</a> · <a href="{% url 'marketplace:product-import' %}">Импортировать прайс</a></p>
     {% else %}
-      <p><a href="{% url 'marketplace:service-create' %}">Добавить предложение услуги</a></p>
+      <p><a href="{% url 'marketplace:service-create' %}">Добавить предложение услуги</a> · <a href="{% url 'marketplace:service-import' %}">Импортировать прайс</a></p>
     {% endif %}
   {% else %}
     <p>Для добавления предложения нужен профиль соответствующего типа и активное членство.</p>
@@ -26,6 +26,7 @@
             {% url 'marketplace:product-unpublish' offer.pk as unpublish_url %}
           {% else %}
             <h2>{{ offer.title }}</h2>
+            {% if offer.service_code %}<p>Код услуги: {{ offer.service_code }}</p>{% endif %}
             {% include "marketplace/service_terms.html" with offer=offer only %}
             {% url 'marketplace:service-edit' offer.pk as edit_url %}
             {% url 'marketplace:service-publish' offer.pk as publish_url %}

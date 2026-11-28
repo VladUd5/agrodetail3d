@@ -16,6 +16,7 @@ from .permissions import publishable_profiles_for
 
 MAX_PRICE_MINOR = 2_147_483_647
 DUPLICATE_SKU = "Этот артикул уже используется в организации."
+DUPLICATE_SERVICE_CODE = "Этот код услуги уже используется в организации."
 
 
 def rubles_to_minor(raw: str) -> int:
@@ -57,11 +58,12 @@ def save_offer(user: User | AnonymousUser, offer: Offer, *, previous_part_id: UU
             offer.clean()
             offer.save()
     except IntegrityError as exc:
-        if getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None) != (
-            "market_product_profile_sku"
-        ):
-            raise
-        raise ValidationError({"seller_sku": DUPLICATE_SKU}) from exc
+        constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+        if constraint == "market_product_profile_sku":
+            raise ValidationError({"seller_sku": DUPLICATE_SKU}) from exc
+        if constraint == "market_service_profile_code":
+            raise ValidationError({"service_code": DUPLICATE_SERVICE_CODE}) from exc
+        raise
 
 
 @transaction.atomic

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Импорт прайса — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{{ offers_url }}">К предложениям</a></p>
+  <h1>Импорт {% if product %}товаров{% else %}услуг{% endif %}</h1>
+  <p>Загрузите CSV (UTF-8, разделитель — запятая или точка с запятой) либо XLSX с одним листом без формул.
+    До 1000 строк, до 2 МиБ на файл. До подтверждения предложения не изменятся.</p>
+  <form method="post" enctype="multipart/form-data" class="account-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit" class="form-submit">Проверить файл</button>
+  </form>
+  <section aria-labelledby="import-format" class="import-content">
+    <h2 id="import-format">Формат файла</h2>
+    <p>Первая строка — заголовки. Нужны все столбцы, даже если часть значений пустая.</p>
+    <p><code>{{ headers }}</code></p>
+    <p>Демо-строка для CSV: <code>{{ example }}</code></p>
+    {% if product %}
+      <p>Замените демонстрационный UUID на UUID из адреса карточки опубликованной детали в каталоге.</p>
+    {% else %}
+      <p>Чтобы обновить услугу, созданную вручную без кода, сначала задайте ей код в кабинете.</p>
+      <details>
+        <summary>Коды технологий и тарифов</summary>
+        <h3>Технологии</h3>
+        <ul>{% for code, label in technology_choices %}<li><code>{{ code }}</code> — {{ label }}</li>{% endfor %}</ul>
+        <h3>Тарифы</h3>
+        <ul>{% for code, label in tariff_choices %}<li><code>{{ code }}</code> — {{ label }}</li>{% endfor %}</ul>
+        <p>Для <code>ON_REQUEST</code> оставьте цену пустой.</p>
+      </details>
+    {% endif %}
+    <p>В XLSX задайте текстовый формат для {% if product %}артикулов и UUID{% else %}кодов услуг{% endif %}.
+      Цены указывайте в рублях с точкой или запятой и не более чем двумя знаками после разделителя;
+      если разделитель CSV — запятая, цену с запятой заключите в кавычки.</p>
+    <p>Пустое необязательное поле очистит прежнее значение, а предложения, которых нет в файле, останутся без изменений.</p>
+  </section>
+{% endblock %}

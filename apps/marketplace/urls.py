@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import import_views, views
 
 app_name = "marketplace"
 
@@ -41,6 +41,21 @@ for kind, prefix in (("product", "products"), ("service", "services")):
     options = {"product": kind == "product"}
     urlpatterns += [
         path(f"account/{prefix}/", views.offer_list, options, name=f"{kind}-list"),
+        path(
+            f"account/{prefix}/import/", import_views.import_upload, options, name=f"{kind}-import"
+        ),
+        path(
+            f"account/{prefix}/import/<uuid:pk>/",
+            import_views.import_preview,
+            options,
+            name=f"{kind}-import-preview",
+        ),
+        path(
+            f"account/{prefix}/import/<uuid:pk>/confirm/",
+            import_views.import_confirm,
+            options,
+            name=f"{kind}-import-confirm",
+        ),
         path(f"account/{prefix}/new/", views.offer_edit, options, name=f"{kind}-create"),
         path(f"account/{prefix}/<uuid:pk>/edit/", views.offer_edit, options, name=f"{kind}-edit"),
         path(

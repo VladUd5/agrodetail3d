@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Проверка прайса — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{{ offers_url }}">К предложениям</a> · <a href="{{ upload_url }}">Загрузить файл</a></p>
+  <h1>{% if applied %}Импорт завершён{% else %}Проверка прайса{% endif %}</h1>
+  <div class="import-content">
+    <p>{{ batch.profile }} · {{ batch.profile.organization }} · {{ batch.get_file_format_display }}</p>
+    <p role="status"><strong>{% if expired %}Срок проверки истёк{% else %}{{ batch.get_status_display }}{% endif %}</strong></p>
+    <p>Строк: {{ batch.row_count }} ·
+      {% if applied %}Создано{% else %}Новых{% endif %}: {{ batch.create_count }} ·
+      {% if applied %}Обновлено{% else %}К обновлению{% endif %}: {{ batch.update_count }} ·
+      Без изменений: {{ batch.unchanged_count }} · Ошибок: {{ batch.error_count }}</p>
+
+    {% if ready %}
+      <p>Подтвердите до <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"d.m.Y H:i T" }}</time>.
+        Новые предложения останутся черновиками. Условия существующих опубликованных предложений обновятся сразу после подтверждения.</p>
+      <form method="post" action="{{ confirm_url }}">
+        {% csrf_token %}
+        <button type="submit" class="form-submit">Подтвердить импорт</button>
+      </form>
+      <h2>Строки предпросмотра</h2>
+      <ol class="import-rows">
+      {% for row in rows %}
+        <li>
+          <details open>
+            <summary>Строка {{ row.number }} — {{ row.action }}</summary>
+            <dl>
+              {% for field in row.fields %}
+                <dt>{{ field.label }}</dt>
+                <dd>{% if field.changed %}<span>Было: {{ field.old }}</span><br>Станет: {% endif %}{{ field.value }}</dd>
+              {% endfor %}
+            </dl>
+          </details>
+        </li>
+      {% endfor %}
+      </ol>
+      {% if page.paginator.num_pages > 1 %}
+        <nav aria-label="Страницы строк">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+          <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% elif not applied %}
+      <p>Предложения не изменены. <a href="{{ upload_url }}">Загрузите файл заново</a> после исправления ошибок или повторной проверки данных.</p>
+    {% endif %}
+
+    {% if error_page.object_list %}
+      <h2>Ошибки проверки</h2>
+      <ul>
+        {% for error in error_page %}
+          <li>{% if error.row_number %}Строка {{ error.row_number }}{% else %}Файл{% endif %}{% if error.column %}, <code>{{ error.column }}</code>{% endif %}: {{ error.message }}</li>
+        {% endfor %}
+      </ul>
+      {% if error_page.paginator.num_pages > 1 %}
+        <nav aria-label="Страницы ошибок">
+          {% if error_page.has_previous %}<a href="?errors={{ error_page.previous_page_number }}">Назад</a>{% endif %}
+          <span>Страница {{ error_page.number }} из {{ error_page.paginator.num_pages }}</span>
+          {% if error_page.has_next %}<a href="?errors={{ error_page.next_page_number }}">Далее</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}

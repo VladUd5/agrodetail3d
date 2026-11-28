@@ -178,6 +178,7 @@ class ProductOfferAdmin(OfferAdmin):
 @admin.register(ServiceOffer)
 class ServiceOfferAdmin(OfferAdmin):
     offer_fields = (
+        "service_code",
         "title",
         "technology",
         "material",

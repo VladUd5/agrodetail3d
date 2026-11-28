@@ -276,6 +276,9 @@ class ServiceOffer(Offer):
 
     provider_kind = ProviderProfile.Kind.WORKSHOP
 
+    service_code = models.CharField(
+        "код услуги", max_length=100, null=True, blank=True, db_collation="C"
+    )
     title = models.CharField("название", max_length=160)
     technology = models.CharField("технология", max_length=12, choices=Equipment.Technology.choices)
     material = models.CharField("материал", max_length=120, blank=True)
@@ -290,6 +293,13 @@ class ServiceOffer(Offer):
         permissions = [("moderate_serviceoffer", "Может модерировать предложения услуг")]
         constraints = [
             *Offer.Meta.constraints,
+            models.UniqueConstraint(
+                fields=("profile", "service_code"), name="market_service_profile_code"
+            ),
+            models.CheckConstraint(
+                condition=Q(service_code__isnull=True) | Q(service_code__regex=r"^\S(?:.*\S)?$"),
+                name="market_service_trimmed_code",
+            ),
             models.CheckConstraint(
                 condition=(
                     Q(pricing_type="ON_REQUEST", price_minor__isnull=True)
@@ -316,6 +326,7 @@ class ServiceOffer(Offer):
     def clean(self) -> None:
         super().clean()
         self.title = self.title.strip()
+        self.service_code = (self.service_code or "").strip() or None
 
     @property
     def price_rubles(self) -> Decimal | None:
@@ -323,3 +334,91 @@ class ServiceOffer(Offer):
 
     def __str__(self) -> str:
         return self.title
+
+
+class ImportBatch(models.Model):
+    class Kind(models.TextChoices):
+        PRODUCT = "product", "Товары"
+        SERVICE = "service", "Услуги"
+
+    class FileFormat(models.TextChoices):
+        CSV = "csv", "CSV"
+        XLSX = "xlsx", "XLSX"
+
+    class Status(models.TextChoices):
+        INVALID = "INVALID", "Файл содержит ошибки"
+        READY = "READY", "Готов к подтверждению"
+        APPLIED = "APPLIED", "Импорт завершён"
+        STALE = "STALE", "Предпросмотр устарел"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    uploader = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    profile = models.ForeignKey(ProviderProfile, models.PROTECT)
+    kind = models.CharField(max_length=7, choices=Kind.choices)
+    file_format = models.CharField(max_length=4, choices=FileFormat.choices)
+    file_sha256 = models.CharField(max_length=64)
+    status = models.CharField(max_length=7, choices=Status.choices)
+    row_count = models.PositiveIntegerField(default=0)
+    create_count = models.PositiveIntegerField(default=0)
+    update_count = models.PositiveIntegerField(default=0)
+    unchanged_count = models.PositiveIntegerField(default=0)
+    error_count = models.PositiveIntegerField(default=0)
+    payload = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("uploader", "profile", "-created_at"))]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    kind__in=("product", "service"),
+                    file_format__in=("csv", "xlsx"),
+                    status__in=("INVALID", "READY", "APPLIED", "STALE"),
+                    file_sha256__regex=r"^[0-9a-f]{64}$",
+                ),
+                name="market_import_batch_values",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="APPLIED", applied_at__isnull=False)
+                | (~Q(status="APPLIED") & Q(applied_at__isnull=True)),
+                name="market_import_batch_applied_at",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=("INVALID", "STALE"), error_count__gt=0)
+                | Q(
+                    status__in=("READY", "APPLIED"),
+                    row_count__gt=0,
+                    error_count=0,
+                    row_count=models.F("create_count")
+                    + models.F("update_count")
+                    + models.F("unchanged_count"),
+                ),
+                name="market_import_batch_counts",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="READY") | Q(payload=[]),
+                name="market_import_batch_payload",
+            ),
+        ]
+
+    def clean(self) -> None:
+        kinds: dict[str, ProviderProfile.Kind] = {
+            self.Kind.PRODUCT: ProviderProfile.Kind.SELLER,
+            self.Kind.SERVICE: ProviderProfile.Kind.WORKSHOP,
+        }
+        if self.profile_id and kinds.get(self.kind) != self.profile.kind:
+            raise ValidationError({"profile": "Тип профиля не соответствует виду импорта."})
+
+
+class ImportRowError(models.Model):
+    batch = models.ForeignKey(ImportBatch, models.CASCADE, related_name="errors")
+    row_number = models.PositiveIntegerField()
+    column = models.CharField(max_length=64, blank=True)
+    code = models.CharField(max_length=64)
+    message = models.CharField(max_length=500)
+
+    class Meta:
+        ordering = ("row_number", "column", "pk")
+        indexes = [models.Index(fields=("batch", "row_number", "column"))]
