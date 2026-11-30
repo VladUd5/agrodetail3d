@@ -27,6 +27,7 @@ services:
       POSTGRES_HOST: db
     volumes:
       - catalog_ingestion_private:/app/private/catalog-ingestion
+      - file_assets_private:/app/private/file-assets
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
     command:
@@ -43,3 +44,4 @@ services:
 volumes:
   pgdata:
   catalog_ingestion_private:
+  file_assets_private:

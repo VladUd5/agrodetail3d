@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.catalog.apps.CatalogConfig",
     "apps.marketplace.apps.MarketplaceConfig",
+    "apps.files",
 ]
 
 MIDDLEWARE = [
@@ -88,6 +89,16 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 CATALOG_INGESTION_PRIVATE_ROOT = Path(
     environ.get("CATALOG_INGESTION_PRIVATE_ROOT", BASE_DIR / "private" / "catalog-ingestion")
 )
+
+FILE_ASSET_PRIVATE_ROOT = Path(
+    environ.get("FILE_ASSET_PRIVATE_ROOT", BASE_DIR / "private" / "file-assets")
+)
+FILE_ASSET_LINK_SECONDS = 300
+FILE_ASSET_OWNER_MAX_COUNT = 100
+FILE_ASSET_OWNER_MAX_BYTES = 100 * 1024**2
+FILE_ASSET_OWNER_UPLOADS_PER_MINUTE = 10
+FILE_ASSET_TOTAL_MAX_COUNT = 10_000
+FILE_ASSET_TOTAL_MAX_BYTES = 2 * 1024**3
 
 X_FRAME_OPTIONS = "DENY"
 SECURE_REFERRER_POLICY = "strict-origin"

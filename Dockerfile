@@ -10,6 +10,6 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-cache
 
 RUN useradd --create-home app && chown app:app /app \
-    && install -d -m 0700 -o app -g app /app/.dev-mail /app/private /app/private/catalog-ingestion
+    && install -d -m 0700 -o app -g app /app/.dev-mail /app/private /app/private/catalog-ingestion /app/private/file-assets
 COPY --chown=app:app . .
 USER app
