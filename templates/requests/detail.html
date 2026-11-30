@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Заявка — АгроДеталь 3D{% endblock %}
+{% block content %}
+  <p><a href="{% url 'requests:list' %}">Мои заявки</a></p>
+  <h1>{{ record.get_branch_display }}</h1>
+  <p role="status">{{ record.get_status_display }} · {{ record.created_at|date:"d.m.Y H:i" }}</p>
+  <dl class="part-facts">
+    <dt>Машина</dt><dd>{{ record.machine|default:"Не указана" }}</dd>
+    {% if record.part_id %}
+      <dt>Деталь</dt>
+      {% if record.part.publication_state == "PUBLISHED" %}
+        <dd><a href="{% url 'catalog:detail' record.part_id %}">{{ record.part }}</a></dd>
+      {% else %}
+        <dd>Карточка больше не опубликована.</dd>
+      {% endif %}
+    {% endif %}
+    <dt>Количество</dt><dd>{{ record.quantity }}</dd>
+    <dt>Желаемый срок</dt><dd>{{ record.deadline|date:"d.m.Y"|default:"Не указан" }}</dd>
+    <dt>Регион</dt><dd>{{ record.region }}</dd>
+    <dt>Уровень риска</dt><dd>{{ record.get_risk_level_display }}</dd>
+  </dl>
+  <h2>Описание</h2>
+  {{ record.description|linebreaks }}
+  <h2>Вложения</h2>
+  {% if attachments %}
+    <ul>
+      {% for asset, url in attachments %}
+        <li><a href="{{ url }}">Скачать: {{ asset.get_purpose_display }}, {{ asset.created_at|date:"d.m.Y H:i:s" }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Нет доступных вложений.</p>
+  {% endif %}
+{% endblock %}

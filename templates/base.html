@@ -18,6 +18,7 @@
         {% if user.is_authenticated %}
           <a href="{% url 'accounts:dashboard' %}">Мой парк</a>
           <a href="{% url 'accounts:organization-list' %}">Мои организации</a>
+          <a href="{% url 'requests:list' %}">Мои заявки</a>
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
             <button type="submit" class="nav-button">Выйти</button>

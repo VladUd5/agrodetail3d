@@ -57,6 +57,12 @@ def _token_subject(asset: FileAsset) -> list[str]:
     return [str(asset.pk), str(asset.owner_id)]
 
 
+def asset_download_url(asset: FileAsset) -> str:
+    """Make a short-lived link for an already authorized ready asset."""
+    token = signing.dumps(_token_subject(asset), salt=_TOKEN_SALT)
+    return reverse("files:download", args=[asset.pk], query={"token": token})
+
+
 def _metadata(asset: FileAsset) -> dict[str, str | int]:
     data: dict[str, str | int] = {
         "id": str(asset.pk),
@@ -66,8 +72,7 @@ def _metadata(asset: FileAsset) -> dict[str, str | int]:
         "status": asset.scan_status,
     }
     if asset.scan_status == FileAsset.ScanStatus.READY:
-        token = signing.dumps(_token_subject(asset), salt=_TOKEN_SALT)
-        data["download_url"] = reverse("files:download", args=[asset.pk], query={"token": token})
+        data["download_url"] = asset_download_url(asset)
     return data
 
 

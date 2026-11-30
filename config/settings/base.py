@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "apps.catalog.apps.CatalogConfig",
     "apps.marketplace.apps.MarketplaceConfig",
     "apps.files",
+    "apps.requests",
 ]
 
 MIDDLEWARE = [
